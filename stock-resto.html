@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Stock Resto — Suivi des courses</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#17181c;
+  --surface:#1f2024;
+  --surface-2:#26282d;
+  --border:#35373d;
+  --text:#f2efe9;
+  --text-dim:#96979e;
+  --accent:#e8a33d;
+  --ok:#4c9a6a;
+  --ok-bg:rgba(76,154,106,.12);
+  --critical:#e35454;
+  --critical-bg:rgba(227,84,84,0.14);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  min-height:100vh;
+  -webkit-tap-highlight-color:transparent;
+}
+.app{max-width:760px;margin:0 auto;padding:20px 16px 100px;}
+
+.header{margin-bottom:18px;}
+.eyebrow{
+  font-family:'Oswald',sans-serif;
+  font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--accent);margin:0 0 4px;font-weight:600;
+}
+h1{
+  font-family:'Oswald',sans-serif;
+  font-size:30px;font-weight:700;letter-spacing:.01em;
+  margin:0 0 6px;text-transform:uppercase;
+}
+.sub{color:var(--text-dim);font-size:13px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;}
+.dot.crit{background:var(--critical);}
+
+.mode-switch{display:flex;gap:6px;margin-top:14px;background:var(--surface);border:1px solid var(--border);padding:4px;border-radius:12px;width:fit-content;}
+.mode-btn{
+  font-family:'Oswald',sans-serif;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+  padding:8px 14px;border-radius:9px;border:none;background:transparent;color:var(--text-dim);cursor:pointer;
+}
+.mode-btn.active{background:var(--accent);color:#1a1200;}
+.mode-hint{color:var(--text-dim);font-size:11px;margin:6px 0 0;}
+
+.tabs{display:flex;gap:6px;margin:18px 0 14px;overflow-x:auto;padding-bottom:2px;}
+.tab{
+  font-family:'Oswald',sans-serif;
+  flex:0 0 auto;background:var(--surface);border:1px solid var(--border);
+  color:var(--text-dim);padding:9px 16px;border-radius:999px;font-size:13px;
+  letter-spacing:.03em;text-transform:uppercase;cursor:pointer;font-weight:600;
+  display:flex;align-items:center;gap:7px;transition:.15s;
+}
+.tab:hover{border-color:var(--accent);}
+.tab.active{background:var(--accent);color:#1a1200;border-color:var(--accent);}
+.tab .badge{background:rgba(0,0,0,.25);border-radius:999px;padding:1px 7px;font-size:11px;}
+.tab.active .badge{background:rgba(0,0,0,.3);}
+.tab.crit-tab .badge{background:var(--critical);color:#fff;}
+.tab.new-tab .badge{background:var(--accent);color:#1a1200;}
+
+.search{
+  width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);
+  padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:14px;font-family:inherit;
+}
+.search::placeholder{color:var(--text-dim);}
+.search:focus{outline:none;border-color:var(--accent);}
+
+.list{display:flex;flex-direction:column;gap:10px;}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--ok);
+  border-radius:var(--radius);padding:14px 14px 12px;position:relative;overflow:hidden;
+  transition:border-color .2s,background .2s;
+}
+.card.crit{border-left-color:var(--critical);background:linear-gradient(90deg,var(--critical-bg),var(--surface) 40%);}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.card-name{font-weight:600;font-size:15px;}
+.card-cat{
+  font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--text-dim);margin-top:2px;
+}
+.ribbon{
+  font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;letter-spacing:.08em;
+  color:#fff;background:var(--critical);padding:3px 9px;border-radius:6px;text-transform:uppercase;
+  white-space:nowrap;
+}
+.card-mid{display:flex;align-items:baseline;gap:6px;margin:10px 0 12px;}
+.qty-frac{font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;letter-spacing:.01em;}
+.qty-frac .cur{color:var(--text);}
+.card.crit .qty-frac .cur{color:var(--critical);}
+.qty-frac .sep{color:var(--text-dim);font-weight:500;margin:0 2px;}
+.qty-frac .max{color:var(--text-dim);font-size:18px;}
+.qty-unit{color:var(--text-dim);font-size:12px;margin-left:2px;}
+
+.card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.stepper{display:flex;align-items:center;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);}
+.stepper button{
+  width:38px;height:38px;background:transparent;border:none;color:var(--text);font-size:18px;
+  cursor:pointer;font-family:'Oswald',sans-serif;font-weight:600;
+}
+.stepper button:active{background:rgba(255,255,255,.06);}
+.stepper input{
+  width:46px;text-align:center;background:transparent;border:none;color:var(--text);
+  font-family:'Oswald',sans-serif;font-size:15px;font-weight:600;-moz-appearance:textfield;
+}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;}
+
+.mini-fields{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap;}
+.mini-field{display:flex;flex-direction:column;align-items:flex-start;gap:2px;}
+.mini-field label{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);}
+.mini-field input{
+  width:48px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  border-radius:6px;padding:4px 5px;font-size:12px;text-align:center;font-family:inherit;
+}
+.icon-btn{
+  width:36px;height:36px;border-radius:8px;background:transparent;border:1px solid var(--border);
+  color:var(--text-dim);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;
+}
+.icon-btn:hover{border-color:var(--critical);color:var(--critical);}
+
+.empty{
+  text-align:center;color:var(--text-dim);padding:50px 20px;font-size:14px;
+  border:1px dashed var(--border);border-radius:var(--radius);
+}
+
+.fab{
+  position:fixed;bottom:22px;right:calc(50% - 380px + 20px);
+  background:var(--accent);color:#1a1200;border:none;border-radius:999px;
+  padding:14px 20px;font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;
+  letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4);
+  display:flex;align-items:center;gap:8px;z-index:20;
+}
+@media(max-width:820px){.fab{right:20px;}}
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:30;
+}
+.overlay.show{display:flex;}
+.sheet{
+  background:var(--surface);border:1px solid var(--border);border-bottom:none;
+  border-radius:18px 18px 0 0;width:100%;max-width:760px;padding:20px 18px 24px;
+  max-height:88vh;overflow-y:auto;
+}
+.sheet h2{
+  font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:18px;margin:0 0 16px;letter-spacing:.02em;
+}
+.form-row{margin-bottom:14px;}
+.form-row label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;}
+.form-row input,.form-row select{
+  width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  padding:11px 12px;border-radius:9px;font-size:15px;font-family:inherit;
+}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--accent);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.sheet-actions{display:flex;gap:10px;margin-top:6px;}
+.btn{
+  flex:1;padding:12px;border-radius:10px;border:none;font-family:'Oswald',sans-serif;
+  font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:13px;cursor:pointer;
+}
+.btn-primary{background:var(--accent);color:#1a1200;}
+.btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+.btn-validate{
+  width:100%;background:var(--critical);color:#fff;border:none;border-radius:12px;
+  padding:14px;font-family:'Oswald',sans-serif;font-weight:700;text-transform:uppercase;
+  letter-spacing:.04em;font-size:14px;cursor:pointer;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-validate:disabled{background:var(--surface-2);color:var(--text-dim);cursor:not-allowed;}
+
+.recap-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;}
+.recap-total{
+  font-family:'Oswald',sans-serif;font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;
+}
+.copy-btn{
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+  padding:9px 14px;border-radius:9px;font-size:12px;font-family:'Oswald',sans-serif;
+  text-transform:uppercase;letter-spacing:.04em;cursor:pointer;font-weight:600;
+}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+.recharge-row{
+  display:flex;justify-content:space-between;align-items:center;background:var(--critical-bg);
+  border:1px solid rgba(227,84,84,.35);border-radius:12px;padding:12px 14px;margin-bottom:8px;
+}
+.recharge-name{font-weight:600;font-size:14px;}
+.recharge-cat{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+.recharge-qty{
+  font-family:'Oswald',sans-serif;font-size:20px;font-weight:700;color:var(--critical);white-space:nowrap;
+}
+.recharge-qty span{font-size:11px;color:var(--text-dim);font-weight:500;margin-left:3px;}
+
+/* orders */
+.order-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:12px;
+}
+.order-card.new{border-color:var(--accent);background:linear-gradient(180deg,rgba(232,163,61,.08),var(--surface) 30%);}
+.order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.order-date{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;}
+.order-status{
+  font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
+.order-status.nouvelle{background:var(--accent);color:#1a1200;}
+.order-status.traitee{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(76,154,106,.4);}
+.order-items{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+.order-item{display:flex;justify-content:space-between;font-size:13px;color:var(--text-dim);}
+.order-item b{color:var(--text);font-weight:600;}
+.order-actions{display:flex;gap:8px;}
+.btn-small{
+  padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);
+  color:var(--text);font-size:12px;font-family:'Oswald',sans-serif;text-transform:uppercase;
+  letter-spacing:.03em;cursor:pointer;font-weight:600;
+}
+.btn-small:hover{border-color:var(--ok);color:var(--ok);}
+
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--surface-2);
+  border:1px solid var(--accent);color:var(--text);padding:10px 18px;border-radius:9px;font-size:13px;
+  z-index:50;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90%;text-align:center;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <p class="eyebrow">Cuisine · Bar</p>
+    <h1>Stock Resto</h1>
+    <p class="sub" id="statusLine">Chargement…</p>
+    <div class="mode-switch" id="modeSwitch">
+      <button class="mode-btn" data-mode="semaine">Semaine</button>
+      <button class="mode-btn" data-mode="weekend">Vendredi · Samedi soir</button>
+    </div>
+    <p class="mode-hint">Les stocks max et seuils de rachat s'ajustent automatiquement selon le mode choisi.</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <input class="search" id="search" placeholder="Chercher un article…">
+  <div class="list" id="list"></div>
+</div>
+
+<button class="fab" id="addBtn">+ Ajouter un article</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2 id="sheetTitle">Nouvel article</h2>
+    <div class="form-row">
+      <label>Nom de l'article</label>
+      <input id="f_name" placeholder="Ex : Pâtes, Coca, Salade…">
+    </div>
+    <div class="form-row">
+      <label>Rayon</label>
+      <select id="f_cat">
+        <option value="cuisine">Cuisine</option>
+        <option value="bar">Bar</option>
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Stock actuel</label>
+        <input id="f_current" type="number" min="0" value="0">
+      </div>
+      <div class="form-row">
+        <label>Stock max</label>
+        <input id="f_target" type="number" min="1" value="10">
+      </div>
+      <div class="form-row">
+        <label>Seuil rachat</label>
+        <input id="f_threshold" type="number" min="0" value="3">
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-secondary" id="cancelBtn">Annuler</button>
+      <button class="btn btn-primary" id="saveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FIREBASE_URL = 'https://stockage-1ce9b-default-rtdb.europe-west1.firebasedatabase.app';
+let items = [];
+let orders = [];
+let currentTab = 'tout';
+let searchTerm = '';
+let mode = 'semaine'; // 'semaine' ou 'weekend'
+
+const $ = (sel) => document.querySelector(sel);
+const listEl = $('#list');
+const tabsEl = $('#tabs');
+const statusLine = $('#statusLine');
+const overlay = $('#overlay');
+const toastEl = $('#toast');
+
+function uid(){ return 'i_' + Math.random().toString(36).slice(2,9); }
+
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(()=>toastEl.classList.remove('show'), 2400);
+}
+
+function seedDefaults(){
+  return [
+    { id: uid(), name:'Pâtes', category:'cuisine', current:4, target:20, threshold:4, targetWeekend:20, thresholdWeekend:4 },
+    { id: uid(), name:'Salade', category:'cuisine', current:3, target:5, threshold:2, targetWeekend:5, thresholdWeekend:2 },
+    { id: uid(), name:'Jus de pomme', category:'bar', current:8, target:15, threshold:3, targetWeekend:15, thresholdWeekend:3 },
+    { id: uid(), name:'Coca', category:'bar', current:12, target:24, threshold:6, targetWeekend:24, thresholdWeekend:6 },
+  ];
+}
+
+// Ajoute les champs week-end aux articles créés avant cette mise à jour
+function ensureWeekendFields(){
+  let changed = false;
+  items.forEach(it=>{
+    if(it.targetWeekend === undefined){ it.targetWeekend = it.target; changed = true; }
+    if(it.thresholdWeekend === undefined){ it.thresholdWeekend = it.threshold; changed = true; }
+  });
+  return changed;
+}
+
+function targetField(){ return mode==='weekend' ? 'targetWeekend' : 'target'; }
+function thresholdField(){ return mode==='weekend' ? 'thresholdWeekend' : 'threshold'; }
+function getTarget(it){ return it[targetField()]; }
+function getThreshold(it){ return it[thresholdField()]; }
+
+async function loadItems(){
+  try{
+    const res = await fetch(`${FIREBASE_URL}/items.json`);
+    const data = await res.json();
+    items = Array.isArray(data) ? data.filter(Boolean) : (data && typeof data === 'object' ? Object.values(data) : null);
+    if(!items || items.length === 0){ items = seedDefaults(); await saveItems(); }
+    if(ensureWeekendFields()){ await saveItems(); }
+  }catch(e){
+    items = seedDefaults();
+    try{ await saveItems(); }catch(e2){ showToast("Connexion à la base impossible."); }
+  }
+}
+
+async function loadMode(){
+  try{
+    const res = await fetch(`${FIREBASE_URL}/mode.json`);
+    const data = await res.json();
+    mode = data === 'weekend' ? 'weekend' : 'semaine';
+  }catch(e){ mode = 'semaine'; }
+}
+async function saveMode(){
+  try{
+    await fetch(`${FIREBASE_URL}/mode.json`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(mode)
+    });
+  }catch(e){ showToast("Échec de l'enregistrement du mode."); }
+}
+async function saveItems(){
+  try{
+    const res = await fetch(`${FIREBASE_URL}/items.json`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(items)
+    });
+    if(!res.ok){ showToast("Échec de l'enregistrement, réessaie."); }
+  }catch(e){ showToast("Échec de l'enregistrement, réessaie."); }
+}
+
+async function loadOrders(){
+  try{
+    const res = await fetch(`${FIREBASE_URL}/orders.json`);
+    const data = await res.json();
+    orders = Array.isArray(data) ? data.filter(Boolean) : (data && typeof data === 'object' ? Object.values(data) : []);
+  }catch(e){ orders = []; }
+}
+async function saveOrders(){
+  try{
+    const res = await fetch(`${FIREBASE_URL}/orders.json`, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(orders)
+    });
+    if(!res.ok){ showToast("Échec de l'envoi, réessaie."); }
+  }catch(e){ showToast("Échec de l'envoi, réessaie."); }
+}
+
+function isCritical(it){ return it.current <= getThreshold(it); }
+
+function filteredItems(){
+  let arr = items;
+  if(currentTab === 'cuisine') arr = arr.filter(i=>i.category==='cuisine');
+  else if(currentTab === 'bar') arr = arr.filter(i=>i.category==='bar');
+  else if(currentTab === 'recharge') arr = arr.filter(isCritical);
+  if(searchTerm.trim()){
+    const t = searchTerm.trim().toLowerCase();
+    arr = arr.filter(i=>i.name.toLowerCase().includes(t));
+  }
+  return arr;
+}
+
+function renderTabs(){
+  const critCount = items.filter(isCritical).length;
+  const cuisineCount = items.filter(i=>i.category==='cuisine').length;
+  const barCount = items.filter(i=>i.category==='bar').length;
+  const newOrders = orders.filter(o=>o.status==='nouvelle').length;
+  const tabs = [
+    {id:'tout', label:'Tout', count: items.length},
+    {id:'cuisine', label:'Cuisine', count: cuisineCount},
+    {id:'bar', label:'Bar', count: barCount},
+    {id:'recharge', label:'À recharger', count: critCount, crit:true},
+    {id:'commandes', label:'Commandes', count: newOrders, isNew:true},
+  ];
+  tabsEl.innerHTML = tabs.map(t=>`
+    <button class="tab ${currentTab===t.id?'active':''} ${t.crit?'crit-tab':''} ${t.isNew?'new-tab':''}" data-tab="${t.id}">
+      ${t.label} <span class="badge">${t.count}</span>
+    </button>
+  `).join('');
+  tabsEl.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ currentTab = btn.dataset.tab; renderAll(); });
+  });
+}
+
+function renderStatus(){
+  const critCount = items.filter(isCritical).length;
+  const newOrders = orders.filter(o=>o.status==='nouvelle').length;
+  const dotClass = critCount>0 ? 'dot crit' : 'dot';
+  let extra = '';
+  if(newOrders>0) extra = ` · ${newOrders} commande${newOrders>1?'s':''} en attente`;
+  statusLine.innerHTML = `<span class="${dotClass}"></span> ${items.length} article${items.length>1?'s':''} suivi${items.length>1?'s':''} · ${critCount} à recharger${extra}`;
+}
+
+function renderList(){
+  if(currentTab === 'recharge'){ renderRecharge(); return; }
+  if(currentTab === 'commandes'){ renderOrders(); return; }
+  const data = filteredItems();
+  if(data.length === 0){
+    listEl.innerHTML = `<div class="empty">Aucun article ici. Ajoute-en un avec le bouton en bas.</div>`;
+    return;
+  }
+  listEl.innerHTML = data.map(it=>{
+    const crit = isCritical(it);
+    return `
+    <div class="card ${crit?'crit':''}" data-id="${it.id}">
+      <div class="card-top">
+        <div>
+          <div class="card-name">${escapeHtml(it.name)}</div>
+          <div class="card-cat">${it.category==='cuisine'?'Cuisine':'Bar'}</div>
+        </div>
+        ${crit?'<div class="ribbon">À reprendre</div>':''}
+      </div>
+      <div class="card-mid">
+        <span class="qty-frac"><span class="cur">${it.current}</span><span class="sep">/</span><span class="max">${getTarget(it)}</span></span>
+        <span class="qty-unit">en stock ${mode==='weekend'?'(mode week-end)':'(mode semaine)'}</span>
+      </div>
+      <div class="card-actions">
+        <div class="stepper">
+          <button data-act="dec">−</button>
+          <input type="number" data-field="current" value="${it.current}">
+          <button data-act="inc">+</button>
+        </div>
+        <div class="mini-fields">
+          <div class="mini-field">
+            <label>Stock max ${mode==='weekend'?'(W-E)':'(sem.)'}</label>
+            <input type="number" min="1" data-field="${targetField()}" value="${getTarget(it)}" title="Quantité pleine pour le mode ${mode==='weekend'?'week-end':'semaine'}">
+          </div>
+          <div class="mini-field">
+            <label>Seuil ${mode==='weekend'?'(W-E)':'(sem.)'}</label>
+            <input type="number" min="0" data-field="${thresholdField()}" value="${getThreshold(it)}" title="En dessous de ce chiffre, l'article passe en rouge (mode ${mode==='weekend'?'week-end':'semaine'})">
+          </div>
+        </div>
+        <button class="icon-btn" data-act="delete" title="Supprimer">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  attachCardEvents();
+}
+
+function renderRecharge(){
+  const data = items.filter(isCritical);
+  const totalUnits = data.reduce((s,i)=>s + Math.max(getTarget(i) - i.current, 0), 0);
+
+  const validateBtn = `<button class="btn-validate" id="validateBtn" ${data.length===0?'disabled':''}>
+    ✅ Valider la liste et prévenir le patron
+  </button>`;
+
+  if(data.length === 0){
+    listEl.innerHTML = validateBtn + `<div class="empty">Rien à recharger pour l'instant. Tout est au-dessus du seuil.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = validateBtn + `
+    <div class="recap-header">
+      <div class="recap-total">${data.length} article${data.length>1?'s':''} · ${totalUnits} unité${totalUnits>1?'s':''} à racheter</div>
+      <button class="copy-btn" id="copyListBtn">Copier la liste</button>
+    </div>
+    ${data.map(it=>{
+      const need = Math.max(getTarget(it) - it.current, 0);
+      return `
+      <div class="recharge-row">
+        <div>
+          <div class="recharge-name">${escapeHtml(it.name)}</div>
+          <div class="recharge-cat">${it.category==='cuisine'?'Cuisine':'Bar'} · ${it.current}/${getTarget(it)} en stock</div>
+        </div>
+        <div class="recharge-qty">${need}<span>à acheter</span></div>
+      </div>`;
+    }).join('')}
+  `;
+  $('#copyListBtn').addEventListener('click', ()=>{
+    const text = `Liste de courses (mode ${mode==='weekend'?'week-end':'semaine'}) :\n` + data.map(it=>{
+      const need = Math.max(getTarget(it) - it.current, 0);
+      return `- ${it.name} : ${need}`;
+    }).join('\n');
+    navigator.clipboard.writeText(text).then(()=>{
+      showToast('Liste copiée dans le presse-papier.');
+    }).catch(()=>{
+      showToast('Impossible de copier automatiquement.');
+    });
+  });
+  const vb = $('#validateBtn');
+  if(vb) vb.addEventListener('click', validateOrder);
+}
+
+async function validateOrder(){
+  const data = items.filter(isCritical);
+  if(data.length === 0) return;
+  const order = {
+    id: uid(),
+    date: new Date().toISOString(),
+    status: 'nouvelle',
+    mode: mode,
+    items: data.map(it=>({
+      name: it.name,
+      category: it.category,
+      current: it.current,
+      target: getTarget(it),
+      need: Math.max(getTarget(it) - it.current, 0)
+    }))
+  };
+  orders.unshift(order);
+  await saveOrders();
+  showToast('Liste envoyée au patron ✅');
+  currentTab = 'commandes';
+  renderAll();
+}
+
+function formatDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric' }) +
+    ' à ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+}
+
+function renderOrders(){
+  if(orders.length === 0){
+    listEl.innerHTML = `<div class="empty">Aucune commande envoyée pour l'instant. Valide une liste depuis l'onglet "À recharger".</div>`;
+    return;
+  }
+  listEl.innerHTML = orders.map(o=>{
+    const totalNeed = o.items.reduce((s,i)=>s+i.need,0);
+    return `
+    <div class="order-card ${o.status==='nouvelle'?'new':''}" data-id="${o.id}">
+      <div class="order-top">
+        <div>
+          <div class="order-date">${formatDate(o.date)}</div>
+          <div class="card-cat" style="margin-top:4px;">${o.items.length} article${o.items.length>1?'s':''} · ${totalNeed} unité${totalNeed>1?'s':''} · mode ${o.mode==='weekend'?'week-end':'semaine'}</div>
+        </div>
+        <div class="order-status ${o.status}">${o.status==='nouvelle' ? 'Nouvelle' : 'Traitée'}</div>
+      </div>
+      <div class="order-items">
+        ${o.items.map(i=>`<div class="order-item"><span>${escapeHtml(i.name)} (${i.category==='cuisine'?'Cuisine':'Bar'})</span><b>${i.need}</b></div>`).join('')}
+      </div>
+      <div class="order-actions">
+        ${o.status==='nouvelle' ? `<button class="btn-small" data-act="done">Marquer comme traitée</button>` : `<button class="btn-small" data-act="reopen">Réouvrir</button>`}
+        <button class="btn-small" data-act="delete">Supprimer</button>
+      </div>
+    </div>`;
+  }).join('');
+  listEl.querySelectorAll('.order-card').forEach(card=>{
+    const id = card.dataset.id;
+    const order = orders.find(o=>o.id===id);
+    const doneBtn = card.querySelector('[data-act="done"]');
+    const reopenBtn = card.querySelector('[data-act="reopen"]');
+    const delBtn = card.querySelector('[data-act="delete"]');
+    if(doneBtn) doneBtn.addEventListener('click', async ()=>{ order.status='traitee'; await saveOrders(); renderAll(); showToast('Commande marquée comme traitée.'); });
+    if(reopenBtn) reopenBtn.addEventListener('click', async ()=>{ order.status='nouvelle'; await saveOrders(); renderAll(); });
+    if(delBtn) delBtn.addEventListener('click', async ()=>{
+      if(!confirm('Supprimer cette commande de l\'historique ?')) return;
+      orders = orders.filter(o=>o.id!==id);
+      await saveOrders();
+      renderAll();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function attachCardEvents(){
+  listEl.querySelectorAll('.card').forEach(card=>{
+    const id = card.dataset.id;
+    const item = items.find(i=>i.id===id);
+    card.querySelector('[data-act="inc"]').addEventListener('click', ()=>changeQty(id, 1));
+    card.querySelector('[data-act="dec"]').addEventListener('click', ()=>changeQty(id, -1));
+    card.querySelector('[data-act="delete"]').addEventListener('click', ()=>deleteItem(id));
+    card.querySelectorAll('input[data-field]').forEach(inp=>{
+      inp.addEventListener('change', ()=>{
+        const field = inp.dataset.field;
+        let val = parseInt(inp.value,10);
+        if(isNaN(val) || val<0) val = 0;
+        item[field] = val;
+        saveItems();
+        renderAll();
+      });
+    });
+  });
+}
+
+function changeQty(id, delta){
+  const item = items.find(i=>i.id===id);
+  if(!item) return;
+  item.current = Math.max(0, item.current + delta);
+  saveItems();
+  renderAll();
+}
+
+function deleteItem(id){
+  const item = items.find(i=>i.id===id);
+  if(!item) return;
+  if(!confirm(`Supprimer "${item.name}" de la liste ?`)) return;
+  items = items.filter(i=>i.id!==id);
+  saveItems();
+  renderAll();
+}
+
+function renderModeSwitch(){
+  document.querySelectorAll('.mode-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+}
+
+function renderAll(){
+  renderModeSwitch();
+  renderTabs();
+  renderStatus();
+  renderList();
+}
+
+$('#addBtn').addEventListener('click', ()=>{
+  $('#sheetTitle').textContent = 'Nouvel article';
+  $('#f_name').value = '';
+  $('#f_cat').value = currentTab==='bar' ? 'bar' : 'cuisine';
+  $('#f_current').value = 0;
+  $('#f_target').value = 10;
+  $('#f_threshold').value = 3;
+  overlay.classList.add('show');
+});
+$('#cancelBtn').addEventListener('click', ()=> overlay.classList.remove('show'));
+overlay.addEventListener('click', (e)=>{ if(e.target===overlay) overlay.classList.remove('show'); });
+
+$('#saveBtn').addEventListener('click', ()=>{
+  const name = $('#f_name').value.trim();
+  if(!name){ showToast("Donne un nom à l'article."); return; }
+  const cat = $('#f_cat').value;
+  const current = Math.max(0, parseInt($('#f_current').value,10) || 0);
+  const target = Math.max(1, parseInt($('#f_target').value,10) || 1);
+  const threshold = Math.max(0, parseInt($('#f_threshold').value,10) || 0);
+  items.push({ id: uid(), name, category:cat, current, target, threshold, targetWeekend: target, thresholdWeekend: threshold });
+  saveItems();
+  overlay.classList.remove('show');
+  renderAll();
+  showToast('Article ajouté. Tu peux ajuster les valeurs week-end séparément en basculant le mode en haut de l\'écran.');
+});
+
+$('#search').addEventListener('input', (e)=>{
+  searchTerm = e.target.value;
+  renderList();
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    if(mode === btn.dataset.mode) return;
+    mode = btn.dataset.mode;
+    await saveMode();
+    renderAll();
+    showToast(mode==='weekend' ? 'Mode Vendredi · Samedi soir activé.' : 'Mode Semaine activé.');
+  });
+});
+
+(async function init(){
+  await Promise.all([loadItems(), loadOrders(), loadMode()]);
+  renderAll();
+
+  // Rafraîchit les données toutes les 8 secondes pour voir les changements des autres
+  setInterval(async ()=>{
+    if(document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if(overlay.classList.contains('show')) return;
+    await Promise.all([loadItems(), loadOrders(), loadMode()]);
+    renderAll();
+  }, 8000);
+})();
+</script>
+</body>
+</html>
